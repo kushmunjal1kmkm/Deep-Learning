@@ -1,29 +1,41 @@
 import { create } from 'zustand';
 import * as THREE from 'three';
+import type { PhysicsValidation, StructureComparison } from './lib/PhysicsEngine';
 
 export type Gesture = 'Grab' | 'Release' | 'Rotate' | 'Scale' | 'None';
-export type ShapeType = 'Cube' | 'Sphere' | 'Cylinder' | 'Table' | 'Dumbbell';
+export type AppMode = 'explore' | 'compare';
 
 interface AppState {
+  /* Gesture / hand tracking */
   gesture: Gesture;
   handPosition: THREE.Vector3;
   handRotation: THREE.Euler;
   cameraAccess: boolean;
-  shape: ShapeType;
-  stressLevel: number;
-  isStable: boolean;
-  physicsAlert: string | null;
-  selectedTime: number;
-  appliedForce: number;
   modelLoaded: boolean;
-  
+
+  /* Structure selection */
+  mode: AppMode;
+  activeStructure: string;
+  compareA: string;
+  compareB: string;
+  stressHeatmap: boolean;
+
+  /* Physics results */
+  physicsResult: PhysicsValidation | null;
+  comparisonResult: StructureComparison | null;
+
+  /* Actions */
   setGesture: (g: Gesture) => void;
   setHandTransform: (pos: THREE.Vector3, rot: THREE.Euler) => void;
-  setCameraAccess: (access: boolean) => void;
-  setShape: (shape: ShapeType) => void;
-  setAppliedForce: (force: number) => void;
-  updatePhysics: (stress: number, isStable: boolean, alert: string | null) => void;
+  setCameraAccess: (v: boolean) => void;
   setModelLoaded: (v: boolean) => void;
+  setMode: (m: AppMode) => void;
+  setActiveStructure: (k: string) => void;
+  setCompareA: (k: string) => void;
+  setCompareB: (k: string) => void;
+  toggleStressHeatmap: () => void;
+  setPhysicsResult: (r: PhysicsValidation | null) => void;
+  setComparisonResult: (r: StructureComparison | null) => void;
 }
 
 export const useStore = create<AppState>((set) => ({
@@ -31,19 +43,26 @@ export const useStore = create<AppState>((set) => ({
   handPosition: new THREE.Vector3(0, 0, 0),
   handRotation: new THREE.Euler(),
   cameraAccess: false,
-  shape: 'Cube',
-  stressLevel: 0,
-  isStable: true,
-  physicsAlert: null,
-  selectedTime: 0,
-  appliedForce: 0,
   modelLoaded: false,
-  
-  setGesture: (gesture) => set((state) => (state.gesture !== gesture ? { gesture } : {})),
+
+  mode: 'explore',
+  activeStructure: 'wide_column',
+  compareA: 'wide_column',
+  compareB: 'narrow_tower',
+  stressHeatmap: false,
+
+  physicsResult: null,
+  comparisonResult: null,
+
+  setGesture: (gesture) => set((s) => (s.gesture !== gesture ? { gesture } : {})),
   setHandTransform: (pos, rot) => set({ handPosition: pos, handRotation: rot }),
   setCameraAccess: (cameraAccess) => set({ cameraAccess }),
-  setShape: (shape) => set({ shape, selectedTime: Date.now() }),
-  setAppliedForce: (appliedForce) => set({ appliedForce }),
-  updatePhysics: (stress, isStable, physicsAlert) => set({ stressLevel: stress, isStable, physicsAlert }),
   setModelLoaded: (modelLoaded) => set({ modelLoaded }),
+  setMode: (mode) => set({ mode, physicsResult: null, comparisonResult: null }),
+  setActiveStructure: (activeStructure) => set({ activeStructure, physicsResult: null }),
+  setCompareA: (compareA) => set({ compareA, comparisonResult: null }),
+  setCompareB: (compareB) => set({ compareB, comparisonResult: null }),
+  toggleStressHeatmap: () => set((s) => ({ stressHeatmap: !s.stressHeatmap })),
+  setPhysicsResult: (physicsResult) => set({ physicsResult }),
+  setComparisonResult: (comparisonResult) => set({ comparisonResult }),
 }));

@@ -1,91 +1,110 @@
-# Gesture-Based 3D Design and Physics Validation System
+# StructoSense — Gesture-Based 3D Structural Analysis
 
-This project is an MVP for natural hand-based interaction in 3D environments.
-It replaces mouse-style manipulation with temporal hand-motion intent recognition.
+**Title**: To create and analyze 3D structures using hand gestures, and evaluate their stability by observing stress and structural behavior.
 
-## Core Pipeline
+## Overview
 
-Camera -> MediaPipe landmarks -> sequence model -> gesture action -> 3D scene update -> physics validation feedback
+The system enables gesture-based prototyping of structures and analyzes their stability by simulating or observing stress distribution. By comparing stable and unstable designs (e.g., larger vs. smaller base), it highlights structural fragility. Inspired by existing tools, this approach adds intuitive hand-gesture control for real-time interaction and validation.
 
-## MVP Features
+## Demo Application
 
-- Real-time single-hand tracking in browser using MediaPipe Hands.
-- Temporal windowing of landmarks and action prediction request to backend.
-- Three.js scene with base objects (cube, sphere, cylinder).
-- Gesture-driven object operations:
-  - create
-  - grab/move
-  - rotate
-  - scale
-  - join (placeholder)
-  - delete
-- Lightweight physics checks:
-  - stability score
-  - stress risk score (heuristic in MVP)
-  - recommendations
+Build two physical models (e.g., wide-base vs. narrow-base or cantilever structures) and demonstrate their stability. Use gesture-based interaction to visualize and compare stress or stability differences.
 
-## Recommended Project Scope
+### Predefined Structures
 
-Keep this first version intentionally simple:
+| Structure | Category | Description |
+|---|---|---|
+| Wide-Base Column | ✅ Stable | Broad foundation, proportional column, low CG |
+| Narrow-Base Tower | ❌ Unstable | Tiny base, tall slender column, heavy top |
+| Cantilever Beam | ❌ Unstable | Beam fixed at one end, high bending stress |
+| Supported Beam | ✅ Stable | Beam on two columns, distributed load |
 
-- 5 to 6 core actions only.
-- Primitive objects only (box, sphere, cylinder).
-- Approximate physics, not full FEA.
+## Deep Learning Pipeline
 
-## Folder Structure
+### 1. Hand Landmark Detection (MediaPipe CNN)
 
-- `backend/`: FastAPI service for action inference and physics checks.
-- `frontend/`: Browser app for webcam tracking + 3D interaction.
-- `ml/`: model training scripts and notes.
+- **Model**: MediaPipe Hand Landmarker (7.8MB pre-trained CNN)
+- **Output**: 21 3D keypoints (x, y, z) per hand at 30fps
+- **Concepts**: CNN, transfer learning, real-time regression inference
 
-## Quick Start
+### 2. Keypoint Classification (MLP)
 
-### 1) Backend
+- **Architecture**: `Input(42) → Dense(20, ReLU) → Dropout → Dense(10, ReLU) → Dropout → Dense(3, Softmax)`
+- **Classes**: Open, Close, Pointer
+- **Framework**: TensorFlow.js (converted from Keras via `convert_kinivi.py`)
+
+### 3. Point History Classification (Temporal MLP)
+
+- **Architecture**: `Input(32) → Dense(20, ReLU) → Dropout → Dense(10, ReLU) → Dropout → Dense(4, Softmax)`
+- **Classes**: Stop, Clockwise, CounterClockwise, Move
+- **Input**: Sliding window of 16 fingertip positions (temporal motion pattern)
+
+### 4. LSTM Gesture Sequence Model (Training Pipeline)
+
+- **Architecture**: `LSTM(64) → Dropout → LSTM(128) → Dropout → Dense(64, ReLU) → Dense(5, Softmax)`
+- **Input**: 30 frames × 63 features (21 landmarks × 3 coords)
+- **Training script**: `ml/train_lstm.py`
+
+### 5. Embedded Physics Engine
+
+- Self-contained structural analysis in the browser (no backend needed)
+- Computes: stability score, stress risk, slenderness ratio, buckling risk, overturning moment
+- Supports single-structure validation and side-by-side comparison
+
+## How to Run
+
+### Quick Start (one command)
 
 ```bash
-cd backend
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
-```
-
-### 2) Frontend
-
-Run the React app with Vite.
-
-```bash
-cd frontend
+cd ar-physics-app
 npm install
 npm run dev
 ```
 
-Then open: `http://localhost:5500`
+Open `http://localhost:5173` and allow camera access.
 
-The frontend expects backend at: `http://localhost:8000`
+### ML Training (optional)
 
-## API Endpoints
+```bash
+cd ml
+pip install -r requirements.txt
+python collect_data.py      # Collect gesture data from webcam
+python train_lstm.py         # Train LSTM model
+python convert_kinivi.py     # Convert models for browser
+```
 
-- `GET /health`: backend health check.
-- `POST /predict-action`: predicts action from recent hand landmark sequence.
-- `POST /physics/validate`: returns stability and stress heuristics.
+## Folder Structure
 
-## Week-by-Week Plan
+```
+ar-physics-app/        ← Main application (React + Three.js + TF.js)
+  src/
+    components/
+      HandTracker.tsx   ← MediaPipe hand tracking
+      Experience.tsx    ← Three.js 3D scene
+      StructureScene.tsx ← Structural model rendering
+    lib/
+      GestureModel.ts   ← Kinivi dual-model gesture inference (DL)
+      PhysicsEngine.ts  ← Embedded structural physics analysis
+      structures.ts     ← Predefined structural models
+    store.ts            ← Application state (Zustand)
+    App.tsx             ← Main UI and HUD overlay
+ml/                     ← Model training scripts
+  collect_data.py       ← Gesture data collection
+  train_lstm.py         ← LSTM model training
+  convert_kinivi.py     ← Model conversion for browser
+```
 
-- Week 1-2: Hand tracking and landmark streaming.
-- Week 3-4: Train LSTM/Transformer for temporal gestures.
-- Week 5: Integrate gesture actions with Three.js object control.
-- Week 6: Add physics validation module.
-- Week 7: Improve UX, demo scripts, and evaluation.
+## Gesture Controls
 
-## Suggested Evaluation Metrics
+| Gesture | Action |
+|---|---|
+| ✊ Fist | Grab & Move structure |
+| 🖐️ Open Palm | Release |
+| ☝️ Point + Circle | Rotate |
+| ☝️ Point + Swipe | Scale |
 
-- Gesture classification: accuracy, F1 score, confusion matrix.
-- Interaction latency: camera-to-action delay (ms).
-- Physics proxy quality: correlation with expected stability outcomes for known test shapes.
+## Evaluation Metrics
 
-## Future Extensions
-
-- Multi-hand support and bimanual operations.
-- Full rigid body simulation integration (ammo.js or cannon-es).
-- Design auto-fix agent inspired by PhysiOpt style optimization loops.
+- Gesture classification: accuracy, F1 score, confusion matrix
+- Interaction latency: camera-to-action delay (ms)
+- Physics analysis: correlation with expected stability outcomes for test structures

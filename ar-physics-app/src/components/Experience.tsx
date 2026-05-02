@@ -1,49 +1,78 @@
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, Environment, ContactShadows } from '@react-three/drei';
-import { PhysicalObject } from './Objects';
+import { OrbitControls, Environment, ContactShadows, Text } from '@react-three/drei';
+import { StructureGroup } from './StructureScene';
+import { useStore } from '../store';
+import { STRUCTURES } from '../lib/structures';
 
-function TestingPlatform() {
+function Ground() {
   return (
-    <group position={[0, -0.5, 0]}>
-      {/* Platform */}
-      <mesh receiveShadow position={[0, -0.25, 0]}>
-        <cylinderGeometry args={[1.5, 1.5, 0.5, 32]} />
-        <meshStandardMaterial color="#2a2a35" roughness={0.8} />
-      </mesh>
-      
-      {/* Floor */}
-      <mesh receiveShadow position={[0, -5, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[100, 100]} />
-        <meshStandardMaterial color="#111116" roughness={1} />
+    <group>
+      {/* Grid floor */}
+      <gridHelper args={[30, 30, '#333366', '#1a1a2e']} position={[0, 0, 0]} />
+      <mesh receiveShadow position={[0, -0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[30, 30]} />
+        <meshStandardMaterial color="#0c0c18" roughness={1} />
       </mesh>
     </group>
   );
 }
 
-export function Experience() {
+function StructureLabel({ text, position }: { text: string; position: [number, number, number] }) {
   return (
-    <Canvas shadows camera={{ position: [0, 4, 10], fov: 45 }}>
-      <color attach="background" args={['#16171d']} />
-      
-      <ambientLight intensity={0.4} />
-      <directionalLight 
-        castShadow 
-        position={[5, 10, 5]} 
-        intensity={1.5} 
-        shadow-mapSize-width={1024} 
-        shadow-mapSize-height={1024} 
+    <Text
+      position={position}
+      fontSize={0.35}
+      color="#aaaacc"
+      anchorX="center"
+      anchorY="bottom"
+      font="https://fonts.gstatic.com/s/outfit/v11/QGYyz_MVcBeNP4NjuGObqx1XmO1I4TC1C4G-EiAou6Y.woff2"
+    >
+      {text}
+    </Text>
+  );
+}
+
+export function Experience() {
+  const { mode, activeStructure, compareA, compareB } = useStore();
+
+  return (
+    <Canvas shadows camera={{ position: [0, 5, 14], fov: 45 }}>
+      <color attach="background" args={['#0d0d16']} />
+
+      <ambientLight intensity={0.35} />
+      <directionalLight
+        castShadow
+        position={[6, 12, 6]}
+        intensity={1.4}
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
       />
+      <directionalLight position={[-5, 4, -6]} intensity={0.3} color="#4040ff" />
       <Environment preset="city" />
 
-      <TestingPlatform />
-      <PhysicalObject />
+      <Ground />
 
-      <ContactShadows position={[0, -0.24, 0]} opacity={0.6} scale={10} blur={2} far={4} />
-      
-      {/* Allow zooming and panning, but not when user interacts via gestures natively? 
-          OrbitControls runs separately from hand gestures. So the user can move the camera with the mouse.
-      */}
-      <OrbitControls makeDefault minPolarAngle={0} maxPolarAngle={Math.PI / 2 + 0.1} />
+      {mode === 'explore' && (
+        <StructureGroup structureKey={activeStructure} interactive />
+      )}
+
+      {mode === 'compare' && (
+        <>
+          <StructureGroup structureKey={compareA} offsetX={-5} />
+          <StructureLabel
+            text={STRUCTURES[compareA]?.shortLabel ?? 'A'}
+            position={[-5, -0.3, 3]}
+          />
+          <StructureGroup structureKey={compareB} offsetX={5} />
+          <StructureLabel
+            text={STRUCTURES[compareB]?.shortLabel ?? 'B'}
+            position={[5, -0.3, 3]}
+          />
+        </>
+      )}
+
+      <ContactShadows position={[0, 0.01, 0]} opacity={0.5} scale={20} blur={2.5} far={6} />
+      <OrbitControls makeDefault minPolarAngle={0.1} maxPolarAngle={Math.PI / 2 + 0.05} />
     </Canvas>
   );
 }
