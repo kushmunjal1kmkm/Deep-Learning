@@ -5,7 +5,7 @@ import { MATERIALS, MATERIAL_KEYS, type MaterialKey } from './lib/PhysicsEngine'
 import { Activity, AlertTriangle, Cuboid, ScanEye, Info, FlaskConical } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 
-const SHAPES: ShapeType[] = ['Cube', 'Sphere', 'Cylinder', 'Table', 'Dumbbell'];
+const SHAPES: ShapeType[] = ['Cube', 'Sphere', 'Cylinder', 'Table', 'Dumbbell', 'House'];
 
 const GESTURE_META: Record<string, { icon: string; color: string; desc: string }> = {
   Grab:    { icon: '✊', color: '#33ffaa', desc: 'Moving object' },

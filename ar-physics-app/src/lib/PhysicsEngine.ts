@@ -162,6 +162,29 @@ export function getShapeGeometry(shape: ShapeType): ShapeGeometry {
           momentOfInertia: (Math.PI * Math.pow(sR, 4)) / 4,
         };
       }
+
+    case 'House':
+      // House: rectangular body (4m wide × 3m deep × 3m tall) + triangular roof (1.5m tall)
+      // This simulates a simple residential structure
+      {
+        const bodyW = 4, bodyD = 3, bodyH = 3;    // walls
+        const roofH = 1.5;                          // roof peak height
+        const bodyVol = bodyW * bodyD * bodyH;      // 36 m³
+        // Roof = triangular prism: 0.5 × base × height × depth
+        const roofVol = 0.5 * bodyW * roofH * bodyD; // 9 m³
+        const totalVol = bodyVol + roofVol;         // 45 m³
+        // Weighted COM: body center at bodyH/2, roof center at bodyH + roofH/3
+        const bodyCOM = bodyH / 2;                  // 1.5m
+        const roofCOM = bodyH + roofH / 3;          // 3.5m
+        const comY = (bodyVol * bodyCOM + roofVol * roofCOM) / totalVol;
+        return {
+          baseArea: bodyW * bodyD,                  // 12 m² — full foundation
+          height: bodyH + roofH,                    // 4.5m total
+          volume: totalVol,
+          comHeight: comY,                           // ~1.9m
+          momentOfInertia: (bodyD * Math.pow(bodyW, 3)) / 12, // bh³/12
+        };
+      }
   }
 }
 

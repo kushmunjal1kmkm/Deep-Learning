@@ -4,7 +4,7 @@ import type { MaterialKey } from './lib/PhysicsEngine';
 import type { StructuralAnalysis } from './lib/PhysicsEngine';
 
 export type Gesture = 'Grab' | 'Release' | 'Rotate' | 'Scale' | 'None';
-export type ShapeType = 'Cube' | 'Sphere' | 'Cylinder' | 'Table' | 'Dumbbell';
+export type ShapeType = 'Cube' | 'Sphere' | 'Cylinder' | 'Table' | 'Dumbbell' | 'House';
 
 interface AppState {
   gesture: Gesture;
